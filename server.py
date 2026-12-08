@@ -8,11 +8,19 @@ dari jaringan lokal (LAN/VPN) — jangan expose langsung ke internet.
 
 Konfigurasi lewat environment:
   FM_ROOT      — folder root yang ditampilkan (default: ~)
-  FM_PASSWORD  — password login (WAJIB, tanpa default)
+  FM_PASSWORD  — password login (WAJIB, tanpa default); server menolak
+  start bila kosong atau masih berupa placeholder contoh yang
+  dipublikasikan.
   FM_PORT      — port listen (default: 8080)
+  FM_COOKIE_SECURE (opsional) — set "1" agar cookie sesi memakai flag
+  Secure. Default mati karena server ini HTTP biasa (dipakai lewat
+  LAN http://); nyalakan hanya bila akses SELALU lewat HTTPS (mis.
+  hanya lewat Cloudflare Tunnel), karena cookie Secure tidak dikirim
+  browser lewat koneksi HTTP biasa.
 """
 import os
 import sys
+import hmac
 import json
 import mimetypes
 import secrets
@@ -27,10 +35,50 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.environ.get("FM_ROOT", os.path.expanduser("~"))
 PORT = int(os.environ.get("FM_PORT", "8080"))
 PASSWORD = os.environ.get("FM_PASSWORD", "")  # WAJIB diisi lewat env; tanpa default
+# Placeholder dari contoh service file yang pernah dipublikasikan —
+# server menolak start bila password masih berupa nilai ini.
+PLACEHOLDER_PASSWORDS = {"GANTI_DENGAN_PASSWORD_ANDA"}
+# Flag Secure pada cookie sesi (lihat docstring: default mati karena
+# server ini HTTP biasa; nyalakan hanya bila akses selalu via HTTPS).
+COOKIE_SECURE = os.environ.get("FM_COOKIE_SECURE", "") == "1"
 SESSION_TIMEOUT = 86400  # 24 jam
 PAGE_LIMIT = 200  # item per halaman saat list folder
 
 SESSIONS = {}  # token -> expiry epoch
+
+# Rate limiting /api/login: maks 5 kali gagal per IP, lalu IP itu
+# diblokir 5 menit. Melindungi dari tebakan password berulang.
+_LOGIN_FAILS = {}  # ip -> [jumlah_gagal, epoch_akhir_blokir]
+_LOGIN_LOCK = threading.Lock()
+MAX_LOGIN_FAILS = 5
+LOGIN_BLOCK_SECONDS = 300  # 5 menit
+
+
+def _login_blocked(ip):
+    with _LOGIN_LOCK:
+        _, until = _LOGIN_FAILS.get(ip, (0, 0))
+        return time.time() < until
+
+
+def _login_failed(ip):
+    with _LOGIN_LOCK:
+        fails, until = _LOGIN_FAILS.get(ip, (0, 0))
+        fails += 1
+        if fails >= MAX_LOGIN_FAILS:
+            until = time.time() + LOGIN_BLOCK_SECONDS
+            fails = 0  # hitungan direset, blokir berjalan
+        _LOGIN_FAILS[ip] = (fails, until)
+
+
+def _login_ok(ip):
+    with _LOGIN_LOCK:
+        _LOGIN_FAILS.pop(ip, None)
+
+
+def _cookie_flags():
+    # HttpOnly + SameSite=Lax selalu; Secure hanya bila diaktifkan
+    # lewat FM_COOKIE_SECURE=1 (akses selalu via HTTPS).
+    return "; Secure" if COOKIE_SECURE else ""
 
 
 def safe_join(rel):
@@ -245,21 +293,33 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- auth ----------
     def api_login(self):
+        ip = self.client_address[0]
+        if _login_blocked(ip):
+            return self.send_json(
+                {"ok": False,
+                 "error": "terlalu banyak percobaan gagal, coba lagi "
+                          "beberapa menit"},
+                429)
         try:
             body = json.loads(self.read_body() or b"{}")
         except Exception:
             body = {}
-        if body.get("password") == PASSWORD:
+        pw = body.get("password")
+        if not isinstance(pw, str):
+            pw = ""
+        if hmac.compare_digest(pw, PASSWORD):
+            _login_ok(ip)
             tok = secrets.token_hex(16)
             SESSIONS[tok] = time.time() + SESSION_TIMEOUT
             data = json.dumps({"ok": True}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Set-Cookie", f"fm_session={tok}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TIMEOUT}")
+            self.send_header("Set-Cookie", f"fm_session={tok}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TIMEOUT}{_cookie_flags()}")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
         else:
+            _login_failed(ip)
             self.send_json({"ok": False, "error": "password salah"}, 401)
 
     def api_logout(self):
@@ -271,7 +331,7 @@ class Handler(BaseHTTPRequestHandler):
         data = json.dumps({"ok": True}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Set-Cookie", "fm_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0")
+        self.send_header("Set-Cookie", f"fm_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{_cookie_flags()}")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -587,10 +647,15 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    if not PASSWORD:
-        print("ERROR: FM_PASSWORD belum diisi.", file=sys.stderr)
+    if not PASSWORD or PASSWORD in PLACEHOLDER_PASSWORDS:
+        print("ERROR: FM_PASSWORD belum diisi dengan password sendiri.",
+              file=sys.stderr)
+        print("Password kosong atau masih berupa placeholder contoh tidak",
+              file=sys.stderr)
+        print("diterima (placeholder contoh sudah dipublikasikan).",
+              file=sys.stderr)
         print("Jalankan dengan password, contoh:", file=sys.stderr)
-        print("  FM_PASSWORD='password-kuat' python3 server.py", file=sys.stderr)
+        print("  FM_PASSWORD='password-yang-kuat' python3 server.py", file=sys.stderr)
         sys.exit(1)
     print(f"C-Kom File Manager — root: {ROOT_DIR}", flush=True)
     print(f"Jalan di http://0.0.0.0:{PORT}  (buka dari LAN: http://<IP-server>:{PORT})", flush=True)

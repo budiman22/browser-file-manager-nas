@@ -6,8 +6,10 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=%h/filemanager
-# Password WAJIB diisi di sini (ganti dengan password Anda sendiri):
-Environment=FM_PASSWORD=GANTI_DENGAN_PASSWORD_ANDA
+# Password WAJIB diisi sebelum enable service ini — server menolak
+# start bila password kosong atau masih berupa placeholder contoh.
+# Hapus tanda # di baris berikut dan ganti dengan password yang kuat:
+# Environment=FM_PASSWORD=password-yang-kuat
 # Folder root yang ditampilkan (opsional, default: home directory):
 # Environment=FM_ROOT=%h
 ExecStart=/usr/bin/python3 %h/filemanager/server.py

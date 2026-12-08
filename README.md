@@ -71,7 +71,8 @@ File lainnya opsional (lihat bawah).
 
 ### 2. Isi password (WAJIB)
 
-Server **menolak start** bila `FM_PASSWORD` kosong:
+Server **menolak start** bila `FM_PASSWORD` kosong atau masih berupa
+placeholder contoh:
 
 ```bash
 FM_PASSWORD='password-kuat' python3 server.py
@@ -86,7 +87,8 @@ Jalan di http://0.0.0.0:8080  (buka dari LAN: http://<IP-server>:8080)
 
 ### 3. Jalankan sebagai service (disarankan)
 
-Edit `filemanager.service` — isi `FM_PASSWORD` Anda, lalu:
+Edit `filemanager.service` — hapus tanda `#` di baris
+`Environment=FM_PASSWORD=...` dan isi password Anda, lalu:
 
 ```bash
 mkdir -p ~/.config/systemd/user
@@ -160,7 +162,7 @@ Semua lewat environment variable:
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `FM_PASSWORD` | *(kosong — wajib diisi)* | Password login. Server menolak start bila kosong. |
+| `FM_PASSWORD` | *(kosong — wajib diisi)* | Password login. Server menolak start bila kosong atau masih berupa placeholder contoh. |
 | `FM_ROOT` | `~` (home directory) | Folder root yang ditampilkan. Disk luar bisa ditampilkan dengan mount di dalam folder ini. |
 | `FM_PORT` | `8080` | Port listen. |
 | `MDNS_NAME` | `c-kom.local` | Nama host mDNS (opsional). |
@@ -174,7 +176,8 @@ Di service systemd, isi lewat baris `Environment=` di
 
 - **Password wajib.** Tidak ada password default — server tidak mau
   jalan tanpa `FM_PASSWORD`. Pakai password yang kuat dan berbeda
-  dari password lain.
+  dari password lain. Login dibatasi: 5 kali gagal dari satu IP akan
+  memblokir IP itu selama 5 menit.
 - **Hanya untuk jaringan lokal.** Secara default server mendengarkan
   di `0.0.0.0` (semua interface) tapi dirancang untuk LAN/VPN rumah.
   **Jangan expose langsung ke internet** tanpa proteksi tambahan

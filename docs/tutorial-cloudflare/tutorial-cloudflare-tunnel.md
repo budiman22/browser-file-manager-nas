@@ -23,14 +23,14 @@ pakai CGNAT (IP publik tidak bisa diakses dari luar).
   - *Quick tunnel* (`*.trycloudflare.com`) — langsung jalan tanpa
     domain, tapi URL-nya **berubah setiap service di-restart**.
   - *Named tunnel* + domain sendiri — URL **tetap selamanya**, misal
-    `https://ckom.my.id`. Tutorial ini memakai named tunnel.
+    `https://yourdomain.my.id`. Tutorial ini memakai named tunnel.
 - **Biaya:** tunnel-nya gratis. Yang berbayar hanya domainnya —
   contoh di tutorial ini domain `.my.id` seharga sekitar **Rp7.793
   per tahun**.
 
 ## Yang dibutuhkan
 
-1. File manager sudah jalan di server (lihat [README](../README.md) —
+1. File manager sudah jalan di server (lihat [README](../../README.md) —
    minimal sampai langkah 3, service aktif di port 8080).
 2. Akun Cloudflare gratis (daftar di
    [dash.cloudflare.com](https://dash.cloudflare.com) pakai email).
@@ -39,12 +39,12 @@ pakai CGNAT (IP publik tidak bisa diakses dari luar).
 ## Langkah 1 — Beli domain
 
 Beli domain di penjual pilihanmu, lalu minta penjual mendaftarkan nama
-yang kamu mau. Contoh di tutorial ini: `ckom.my.id`, dibeli lewat
+yang kamu mau. Contoh di tutorial ini: `yourdomain.my.id`, dibeli lewat
 Shopee sekitar Rp7.793. Setelah aktif, penjual mengirim email
 konfirmasi seperti ini:
 
 ![Email konfirmasi domain terdaftar](images/01-email-domain-terdaftar.jpg)
-*Email dari penjual: domain `ckom.my.id` berhasil didaftarkan.*
+*Email dari penjual: domain `yourdomain.my.id` berhasil didaftarkan.*
 
 ## Langkah 2 — Verifikasi kepemilikan domain
 
@@ -62,7 +62,7 @@ verifikasi selesai.
 ![Tambah domain di Cloudflare](images/02-cloudflare-add-domain.jpg)
 *Layar "Add a domain" di dashboard Cloudflare.*
 
-3. Ketik nama domainmu (contoh: `ckom.my.id`), lalu **Continue**.
+3. Ketik nama domainmu (contoh: `yourdomain.my.id`), lalu **Continue**.
 4. Pilih paket **Free** (gratis), lalu **Continue**.
 5. Di layar pengaturan AI/bot di bawah ini, tidak usah ubah apa-apa —
    biarkan semua default (Allow), langsung ketuk **Continue** di bawah.
@@ -83,8 +83,8 @@ verifikasi selesai.
 Setelah Continue, Cloudflare menampilkan **2 nameserver** milikmu
 (namanya beda tiap akun). Contoh di tutorial ini:
 
-- `gwen.ns.cloudflare.com`
-- `matteo.ns.cloudflare.com`
+- `adam.ns.cloudflare.com`
+- `lily.ns.cloudflare.com`
 
 ![Nameserver Cloudflare](images/05-nameserver-cloudflare.jpg)
 *Dua nameserver Cloudflare untuk domain ini — catat keduanya.*
@@ -92,9 +92,9 @@ Setelah Continue, Cloudflare menampilkan **2 nameserver** milikmu
 Nameserver lama (dari penjual) harus diganti dengan dua nameserver
 ini. Kirim pesan ini ke penjual domainmu:
 
-> Halo, tolong ubah nameserver domain `ckom.my.id` ke nameserver
-> Cloudflare berikut: `gwen.ns.cloudflare.com` dan
-> `matteo.ns.cloudflare.com`. Terima kasih.
+> Halo, tolong ubah nameserver domain `yourdomain.my.id` ke nameserver
+> Cloudflare berikut: `adam.ns.cloudflare.com` dan
+> `lily.ns.cloudflare.com`. Terima kasih.
 
 ![Chat dengan penjual domain](images/06-chat-penjual-ubah-nameserver.jpg)
 *Pesan ke penjual dan balasannya — nameserver diubah sekitar 2 menit
@@ -117,16 +117,16 @@ supaya Cloudflare periksa langsung.*
 Kalau sudah beres, Cloudflare mengirim email konfirmasi seperti ini:
 
 ![Email domain Active](images/08-email-domain-active.jpg)
-*Email dari Cloudflare: "Our network is now boosting ckom.my.id's
+*Email dari Cloudflare: "Our network is now boosting yourdomain.my.id's
 speed and security" — zone sudah Active.*
 
 Cek cepat dari terminal (opsional): nameserver domain sudah menjawab
 nameserver Cloudflare:
 
 ```bash
-dig NS ckom.my.id +short
-# gwen.ns.cloudflare.com.
-# matteo.ns.cloudflare.com.
+dig NS yourdomain.my.id +short
+# adam.ns.cloudflare.com.
+# lily.ns.cloudflare.com.
 ```
 
 ## Langkah 6 — Pasang cloudflared di server
@@ -164,22 +164,22 @@ Login berhasil kalau file `~/.cloudflared/cert.pem` tersimpan.
 
 ## Langkah 8 — Buat named tunnel dan arahkan domain
 
-Masih di server, buat tunnel bernama (contoh: `ckom`), buat DNS-nya,
+Masih di server, buat tunnel bernama (contoh: `mytunnel`), buat DNS-nya,
 dan isi config:
 
 ```bash
-./cloudflared tunnel create ckom
-./cloudflared tunnel route dns ckom ckom.my.id
+./cloudflared tunnel create mytunnel
+./cloudflared tunnel route dns mytunnel yourdomain.my.id
 ```
 
 Isi `~/.cloudflared/config.yml`:
 
 ```yaml
-tunnel: ckom
+tunnel: mytunnel
 credentials-file: /home/<user>/.cloudflared/<id-tunnel>.json
 
 ingress:
-  - hostname: ckom.my.id
+  - hostname: yourdomain.my.id
     service: http://localhost:8080
   - service: http_status:404
 ```
@@ -198,7 +198,7 @@ Description=Cloudflare Tunnel (named) untuk File Manager
 After=network-online.target
 
 [Service]
-ExecStart=/home/<user>/cloudflared/cloudflared tunnel run ckom
+ExecStart=/home/<user>/cloudflared/cloudflared tunnel run mytunnel
 Restart=on-failure
 RestartSec=10
 
@@ -217,11 +217,11 @@ systemctl --user status cloudflared
 Cek dari mana saja (HP pakai data seluler, bukan Wi-Fi rumah):
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" https://ckom.my.id/
+curl -s -o /dev/null -w "%{http_code}\n" https://yourdomain.my.id/
 # 200 — halaman login file manager
 ```
 
-Buka `https://ckom.my.id` di browser HP — harusnya langsung muncul
+Buka `https://yourdomain.my.id` di browser HP — harusnya langsung muncul
 halaman login file manager. **URL ini tetap**, tidak berubah walau
 service/server di-restart.
 
