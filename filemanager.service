@@ -1,0 +1,18 @@
+[Unit]
+Description=C-Kom File Manager — file manager web lokal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/filemanager
+# Password WAJIB diisi di sini (ganti dengan password Anda sendiri):
+Environment=FM_PASSWORD=GANTI_DENGAN_PASSWORD_ANDA
+# Folder root yang ditampilkan (opsional, default: home directory):
+# Environment=FM_ROOT=%h
+ExecStart=/usr/bin/python3 %h/filemanager/server.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

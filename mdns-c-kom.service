@@ -1,0 +1,17 @@
+[Unit]
+Description=Publish c-kom.local via mDNS (untuk File Manager)
+After=network-online.target filemanager.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/filemanager
+# Zeroconf bisa dipasang di venv (~/.venv) atau system-wide.
+# Bila zeroconf sudah terpasang system-wide, ganti baris ExecStart dengan:
+# ExecStart=/usr/bin/python3 %h/filemanager/mdns_publish.py
+ExecStart=%h/mdns-venv/bin/python %h/filemanager/mdns_publish.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

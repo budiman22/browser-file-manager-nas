@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DEBIAN — File Manager</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { font-family: Roboto, -apple-system, "Segoe UI", Arial, sans-serif; background: #f4f4f4; color: #222; }
+  button { font-family: inherit; }
+
+  /* ===== App bar ===== */
+  .appbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 4px;
+    height: 56px; padding: 0 8px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+  .iconbtn { width: 44px; height: 44px; border: none; background: none; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; color: #333; }
+  .iconbtn:active { background: #eee; }
+  .iconbtn svg { width: 24px; height: 24px; }
+  .title { flex: 1; font-size: 20px; font-weight: 500; letter-spacing: .5px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; padding-left: 8px; }
+  .menu { position: relative; }
+  .menu-pop { position: absolute; right: 0; top: 48px; min-width: 210px; background: #fff; border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.25); padding: 6px 0; display: none; z-index: 30; }
+  .menu-pop.open { display: block; }
+  .menu-pop button { display: block; width: 100%; text-align: left; border: none; background: none;
+    padding: 12px 16px; font-size: 15px; cursor: pointer; color: #222; }
+  .menu-pop button:active { background: #f0f0f0; }
+  .menu-pop .sep { height: 1px; background: #e5e5e5; margin: 4px 0; }
+
+  /* ===== Breadcrumb ===== */
+  .crumbs { display: flex; align-items: center; gap: 2px; padding: 12px 14px 8px; overflow-x: auto;
+    white-space: nowrap; scrollbar-width: none; }
+  .crumbs::-webkit-scrollbar { display: none; }
+  .crumb { display: inline-flex; align-items: center; gap: 4px; border: none; background: none;
+    font-size: 15px; color: #333; cursor: pointer; padding: 4px 2px; }
+  .crumb svg { width: 22px; height: 22px; }
+  .crumb-sep { color: #999; font-size: 18px; padding: 0 2px; }
+  .crumb.current { font-weight: 600; }
+
+  /* ===== Search ===== */
+  .search { padding: 0 14px 10px; }
+  .search input { width: 100%; height: 40px; border: 1px solid #ddd; border-radius: 20px; padding: 0 16px;
+    font-size: 15px; background: #fff; outline: none; }
+  .search input:focus { border-color: #1a73e8; }
+
+  /* ===== List ===== */
+  .list { padding: 0 4px 120px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: transparent;
+    border-radius: 8px; cursor: pointer; }
+  .row:active { background: #e8e8e8; }
+  .row .thumb { width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .row .thumb svg { width: 48px; height: 48px; }
+  .row .thumb img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; }
+  .row .meta { flex: 1; min-width: 0; }
+  .row .name { font-size: 17px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .sub { font-size: 14px; color: #888; margin-top: 3px; }
+  .check { width: 24px; height: 24px; flex: none; border: 2px solid #999; border-radius: 4px; background: #fff;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .check.on { background: #1a73e8; border-color: #1a73e8; }
+  .check svg { width: 18px; height: 18px; display: none; }
+  .check.on svg { display: block; }
+  .empty { text-align: center; color: #999; padding: 48px 16px; font-size: 15px; }
+  .loadmore { display: block; margin: 12px auto; border: 1px solid #ccc; background: #fff; border-radius: 20px;
+    padding: 10px 22px; font-size: 15px; cursor: pointer; }
+
+  /* ===== Grid ===== */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 12px 120px; }
+  .cell { background: #fff; border-radius: 10px; padding: 14px 6px 10px; text-align: center; cursor: pointer;
+    position: relative; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .cell .thumb { height: 56px; display: flex; align-items: center; justify-content: center; }
+  .cell .thumb svg { width: 52px; height: 52px; }
+  .cell .thumb img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
+  .cell .name { font-size: 13px; margin-top: 8px; word-break: break-all; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cell .check { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; }
+
+  /* ===== FAB + action bar ===== */
+  .fab { position: fixed; right: 18px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%;
+    border: none; background: #1a73e8; color: #fff; font-size: 30px; line-height: 1; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,.3); z-index: 25; }
+  .fab-menu { position: fixed; right: 18px; bottom: 90px; background: #fff; border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.25); padding: 6px 0; display: none; z-index: 25; min-width: 190px; }
+  .fab-menu.open { display: block; }
+  .fab-menu button { display: block; width: 100%; text-align: left; border: none; background: none;
+    padding: 12px 16px; font-size: 15px; cursor: pointer; }
+  .actionbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 26; background: #fff;
+    box-shadow: 0 -2px 10px rgba(0,0,0,.2); padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    display: none; align-items: center; gap: 8px; }
+  .actionbar.show { display: flex; }
+  .actionbar .count { flex: 1; font-size: 15px; font-weight: 500; }
+  .actionbar button { border: none; border-radius: 20px; padding: 10px 16px; font-size: 15px; cursor: pointer; }
+  .btn-blue { background: #1a73e8; color: #fff; }
+  .btn-red { background: #d93025; color: #fff; }
+  .btn-grey { background: #eee; color: #333; }
+
+  /* ===== Modal / dialog ===== */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; display: none;
+    align-items: center; justify-content: center; padding: 20px; }
+  .overlay.show { display: flex; }
+  .dialog { background: #fff; border-radius: 12px; width: 100%; max-width: 420px; padding: 20px; }
+  .dialog h3 { font-size: 18px; margin-bottom: 10px; }
+  .dialog p { font-size: 15px; color: #555; line-height: 1.5; }
+  .dialog input { width: 100%; height: 44px; border: 1px solid #ccc; border-radius: 8px; padding: 0 12px;
+    font-size: 16px; margin-top: 12px; outline: none; }
+  .dialog .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .dialog .btns button { border: none; border-radius: 20px; padding: 10px 18px; font-size: 15px; cursor: pointer; }
+  .preview { background: #000; padding: 0; }
+  .preview .p-head { display: flex; align-items: center; gap: 8px; padding: 10px; background: #111; color: #fff; }
+  .preview .p-head .nm { flex: 1; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preview .p-head button { border: none; background: #1a73e8; color: #fff; border-radius: 16px;
+    padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  .preview .p-body { max-height: 78vh; overflow: auto; display: flex; align-items: center; justify-content: center; }
+  .preview img, .preview video { max-width: 100%; max-height: 76vh; display: block; }
+  .preview audio { width: 100%; margin: 20px; }
+  .preview pre { color: #eee; font-size: 13px; padding: 16px; white-space: pre-wrap; word-break: break-word;
+    max-width: 100%; }
+
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #323232; color: #fff;
+    padding: 12px 20px; border-radius: 24px; font-size: 14px; z-index: 60; display: none; max-width: 90vw;
+    text-align: center; }
+  .toast.show { display: block; }
+  .loading { text-align: center; color: #999; padding: 30px; font-size: 15px; }
+  input[type=file] { display: none; }
+  .prog { height: 4px; background: #e0e0e0; border-radius: 2px; margin-top: 12px; overflow: hidden; display: none; }
+  .prog > div { height: 100%; background: #1a73e8; width: 0%; }
+
+  /* ===== Status server ===== */
+  .stat-wrap { padding: 8px 14px 120px; }
+  .stat-back { border: 1px solid #ccc; background: #fff; border-radius: 20px;
+    padding: 9px 18px; font-size: 15px; cursor: pointer; margin-bottom: 12px; }
+  .stat-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .stat-card h3 { font-size: 16px; margin-bottom: 4px; }
+  .stat-big { font-size: 34px; font-weight: 600; line-height: 1.1; }
+  .stat-sub { font-size: 14px; color: #888; margin-top: 4px; line-height: 1.5; }
+  .bar { height: 10px; background: #e0e0e0; border-radius: 5px; overflow: hidden; margin-top: 10px; }
+  .bar > div { height: 100%; background: #1a73e8; border-radius: 5px; }
+  .bar > div.warn { background: #f9ab00; }
+  .bar > div.crit { background: #d93025; }
+  .core-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; }
+  .core-row .lbl { width: 52px; flex: none; color: #888; }
+  .core-row .bar { flex: 1; margin-top: 0; height: 8px; }
+  .core-row .val { width: 44px; text-align: right; flex: none; }
+  .disk-row { padding: 10px 0; border-top: 1px solid #eee; }
+  .disk-row:first-of-type { border-top: none; }
+  .disk-row .nm { font-size: 15px; font-weight: 500; }
+  .disk-row .dt { font-size: 13px; color: #888; margin-top: 2px; }
+  .proc-row { display: flex; gap: 8px; font-size: 14px; padding: 6px 0; border-top: 1px solid #eee; }
+  .proc-row:first-of-type { border-top: none; }
+  .proc-row .pn { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .proc-row .pv { color: #888; flex: none; }
+
+  /* ===== Tema gelap ===== */
+  [data-theme="dark"] body { background: #161616; color: #e4e4e4; }
+  [data-theme="dark"] .appbar { background: #1f1f1f; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  [data-theme="dark"] .iconbtn { color: #e4e4e4; }
+  [data-theme="dark"] .iconbtn:active { background: #333; }
+  [data-theme="dark"] .menu-pop { background: #2a2a2a; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+  [data-theme="dark"] .menu-pop button { color: #e4e4e4; }
+  [data-theme="dark"] .menu-pop button:active { background: #3a3a3a; }
+  [data-theme="dark"] .menu-pop .sep { background: #444; }
+  [data-theme="dark"] .crumb { color: #ccc; }
+  [data-theme="dark"] .crumb-sep { color: #777; }
+  [data-theme="dark"] .search input { background: #2a2a2a; border-color: #444; color: #e4e4e4; }
+  [data-theme="dark"] .row:active { background: #333; }
+  [data-theme="dark"] .row .sub { color: #999; }
+  [data-theme="dark"] .check { border-color: #888; background: #2a2a2a; }
+  [data-theme="dark"] .empty, [data-theme="dark"] .loading { color: #888; }
+  [data-theme="dark"] .loadmore { background: #2a2a2a; border-color: #555; color: #e4e4e4; }
+  [data-theme="dark"] .cell { background: #2a2a2a; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  [data-theme="dark"] .fab-menu { background: #2a2a2a; }
+  [data-theme="dark"] .fab-menu button { color: #e4e4e4; }
+  [data-theme="dark"] .actionbar { background: #1f1f1f; box-shadow: 0 -2px 10px rgba(0,0,0,.5); }
+  [data-theme="dark"] .btn-grey { background: #333; color: #e4e4e4; }
+  [data-theme="dark"] .dialog { background: #2a2a2a; }
+  [data-theme="dark"] .dialog h3 { color: #e4e4e4; }
+  [data-theme="dark"] .dialog p { color: #bbb; }
+  [data-theme="dark"] .dialog input { background: #1f1f1f; border-color: #555; color: #e4e4e4; }
+  [data-theme="dark"] .prog { background: #333; }
+  [data-theme="dark"] .stat-back { background: #2a2a2a; border-color: #555; color: #e4e4e4; }
+  [data-theme="dark"] .stat-card { background: #2a2a2a; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  [data-theme="dark"] .stat-sub { color: #999; }
+  [data-theme="dark"] .bar { background: #333; }
+  [data-theme="dark"] .core-row .lbl { color: #999; }
+  [data-theme="dark"] .disk-row { border-top-color: #444; }
+  [data-theme="dark"] .disk-row .dt { color: #999; }
+  [data-theme="dark"] .proc-row { border-top-color: #444; }
+  [data-theme="dark"] .proc-row .pv { color: #999; }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <button class="iconbtn" id="backBtn" title="Kembali">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <div class="title" id="title">DEBIAN</div>
+  <button class="iconbtn" id="viewBtn" title="Tampilan">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+  </button>
+  <button class="iconbtn" id="themeBtn" title="Tema gelap"></button>
+  <div class="menu">
+    <button class="iconbtn" id="menuBtn" title="Menu">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
+    <div class="menu-pop" id="menuPop">
+      <button id="mUpload">Unggah file</button>
+      <button id="mMkdir">Buat folder baru</button>
+      <button id="mRefresh">Segarkan</button>
+      <button id="mStatus">Status server</button>
+      <div class="sep"></div>
+      <button id="mSortName">Urut: Nama</button>
+      <button id="mSortSize">Urut: Ukuran</button>
+      <button id="mSortDate">Urut: Tanggal</button>
+      <div class="sep"></div>
+      <button id="mLogout">Keluar (logout)</button>
+    </div>
+  </div>
+</header>
+
+<nav class="crumbs" id="crumbs"></nav>
+
+<div class="search"><input id="search" type="search" placeholder="Cari di folder ini..."></div>
+
+<main id="content"><div class="loading">Memuat...</div></main>
+
+<button class="fab" id="fab" title="Tambah">+</button>
+<div class="fab-menu" id="fabMenu">
+  <button id="fUpload">Unggah file</button>
+  <button id="fMkdir">Buat folder baru</button>
+</div>
+
+<div class="actionbar" id="actionbar">
+  <span class="count" id="selCount">0 dipilih</span>
+  <button class="btn-blue" id="dlBtn">Unduh</button>
+  <button class="btn-grey" id="renBtn">Ganti nama</button>
+  <button class="btn-red" id="delBtn">Hapus</button>
+  <button class="btn-grey" id="cancelSel">Batal</button>
+</div>
+
+<div class="overlay" id="dlgOverlay">
+  <div class="dialog">
+    <h3 id="dlgTitle">Hapus?</h3>
+    <p id="dlgText"></p>
+    <input id="dlgInput" type="text" style="display:none">
+    <div class="prog" id="dlgProg"><div></div></div>
+    <div class="btns">
+      <button class="btn-grey" id="dlgCancel">Batal</button>
+      <button class="btn-red" id="dlgOk">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay preview" id="pvOverlay">
+  <div style="width:100%;max-width:900px">
+    <div class="p-head">
+      <button class="iconbtn" id="pvClose" style="color:#fff">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+      <span class="nm" id="pvName"></span>
+      <button id="pvDl">Unduh</button>
+    </div>
+    <div class="p-body" id="pvBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="fileInput" multiple>
+
+<script>
+const $ = s => document.querySelector(s);
+let cur = "";            // path relatif dari root, "" = root
+let entries = [];       // semua entry halaman saat ini (sudah dimuat)
+let total = 0, hasMore = false, offset = 0;
+let view = localStorage.getItem("fm_view") || "list";
+let sort = localStorage.getItem("fm_sort") || "name";
+
+// ===== tema terang/gelap =====
+const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M4.2 4.2l1.4 1.4m12.8 12.8l1.4 1.4M1 12h2m18 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>';
+let theme = localStorage.getItem("fm_theme") || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = $("#themeBtn");
+  if (btn) { btn.innerHTML = theme === "dark" ? ICON_SUN : ICON_MOON; btn.title = theme === "dark" ? "Tema terang" : "Tema gelap"; }
+}
+applyTheme();
+
+// ===== status server (real-time) =====
+let mode = "files";
+let statusTimer = null;
+function barClass(p) { return p >= 90 ? "crit" : p >= 75 ? "warn" : ""; }
+function fmtBytes(n) {
+  if (n < 1024) return n + " B";
+  const u = ["KB", "MB", "GB", "TB"];
+  let i = -1;
+  do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+  return n.toFixed(1) + " " + u[i];
+}
+function fmtUptime(s) {
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return (d ? d + " hari " : "") + h + " jam " + m + " mnt";
+}
+async function fetchStatus() {
+  try {
+    const r = await api("/api/status");
+    const j = await r.json();
+    if (j.ok && mode === "status") renderStatus(j);
+  } catch (e) { /* diam, coba lagi interval berikutnya */ }
+}
+function renderStatus(j) {
+  const el = $("#content");
+  const cpu = j.cpu, mem = j.mem;
+  const memPct = mem.total ? Math.round(mem.used / mem.total * 100) : 0;
+  const swapPct = mem.swap_total ? Math.round(mem.swap_used / mem.swap_total * 100) : 0;
+  let h = '<div class="stat-wrap">';
+  h += '<button class="stat-back" id="stBack">← Kembali ke file</button>';
+  h += `<div class="stat-card"><h3>CPU — ${cpu.count} core</h3>
+    <div class="stat-big">${cpu.pct}%</div>
+    <div class="stat-sub">Load: ${cpu.load1} / ${cpu.load5} / ${cpu.load15} (1 / 5 / 15 mnt)</div>`;
+  cpu.cores.forEach((c, i) => {
+    h += `<div class="core-row"><span class="lbl">Core ${i}</span><div class="bar"><div class="${barClass(c)}" style="width:${c}%"></div></div><span class="val">${c}%</span></div>`;
+  });
+  h += '</div>';
+  h += `<div class="stat-card"><h3>RAM</h3>
+    <div class="stat-big">${fmtBytes(mem.used)} <span style="font-size:16px;color:#888">/ ${fmtBytes(mem.total)}</span></div>
+    <div class="bar"><div class="${barClass(memPct)}" style="width:${memPct}%"></div></div>
+    <div class="stat-sub">Tersedia: ${fmtBytes(mem.available)} • Bebas: ${fmtBytes(mem.free)}</div>`;
+  if (mem.swap_total) {
+    h += `<div class="stat-sub" style="margin-top:8px">Swap: ${fmtBytes(mem.swap_used)} / ${fmtBytes(mem.swap_total)} (${swapPct}%)</div>
+    <div class="bar"><div class="${barClass(swapPct)}" style="width:${swapPct}%"></div></div>`;
+  }
+  h += '</div>';
+  h += '<div class="stat-card"><h3>Penyimpanan</h3>';
+  j.disks.forEach(d => {
+    h += `<div class="disk-row"><div class="nm">${esc(d.mount)} <span style="color:#888;font-weight:400">(${esc(d.device)})</span></div>
+      <div class="bar"><div class="${barClass(d.pct)}" style="width:${d.pct}%"></div></div>
+      <div class="dt">${fmtBytes(d.used)} dari ${fmtBytes(d.total)} • bebas ${fmtBytes(d.free)} (${d.pct}%)</div></div>`;
+  });
+  h += '</div>';
+  h += `<div class="stat-card"><h3>Server nyala</h3><div class="stat-big" style="font-size:22px">${fmtUptime(j.uptime)}</div></div>`;
+  h += '<div class="stat-card"><h3>Proses — CPU tertinggi</h3>';
+  j.top_cpu.forEach(p => {
+    h += `<div class="proc-row"><span class="pn">${esc(p.name)}</span><span class="pv">${p.cpu}% CPU • ${p.mem}% RAM</span></div>`;
+  });
+  h += '</div>';
+  h += '<div class="stat-card"><h3>Proses — RAM tertinggi</h3>';
+  j.top_mem.forEach(p => {
+    h += `<div class="proc-row"><span class="pn">${esc(p.name)}</span><span class="pv">${p.mem}% RAM • ${p.cpu}% CPU</span></div>`;
+  });
+  h += '</div>';
+  h += '<div class="stat-sub" style="text-align:center">Diperbarui otomatis tiap 2 detik</div></div>';
+  el.innerHTML = h;
+  $("#stBack").onclick = showFiles;
+}
+function showStatus() {
+  mode = "status";
+  $(".search").style.display = "none";
+  $("#viewBtn").style.display = "none";
+  $("#fab").style.display = "none";
+  $("#actionbar").classList.remove("show");
+  $("#title").textContent = "Status Server";
+  $("#crumbs").innerHTML = "";
+  $("#content").innerHTML = '<div class="loading">Memuat status...</div>';
+  fetchStatus();
+  clearInterval(statusTimer);
+  statusTimer = setInterval(fetchStatus, 2000);
+}
+function showFiles() {
+  load();
+}
+let sel = new Set();    // nama file/folder yang dipilih
+let pvPath = "";
+
+const ICON_FOLDER = '<svg viewBox="0 0 48 48"><path d="M4 10a4 4 0 014-4h9l4 5h17a4 4 0 014 4v21a4 4 0 01-4 4H8a4 4 0 01-4-4z" fill="#FFD54F" stroke="#F0B429" stroke-width="1.5"/><path d="M4 16h40v20a4 4 0 01-4 4H8a4 4 0 01-4-4z" fill="#FFC107"/></svg>';
+function fileIcon(name, type) {
+  if (type === "dir") return ICON_FOLDER;
+  const ext = name.split(".").pop().toLowerCase();
+  const colors = { img: "#4CAF50", vid: "#E91E63", aud: "#9C27B0", doc: "#2196F3", arc: "#FF9800" };
+  let kind = "doc", emoji = "📄";
+  if (["jpg","jpeg","png","gif","webp","bmp","heic"].includes(ext)) { kind = "img"; emoji = "🖼️"; }
+  else if (["mp4","mkv","avi","mov","webm","3gp"].includes(ext)) { kind = "vid"; emoji = "🎬"; }
+  else if (["mp3","wav","ogg","flac","m4a"].includes(ext)) { kind = "aud"; emoji = "🎵"; }
+  else if (["zip","rar","7z","tar","gz","apk"].includes(ext)) { kind = "arc"; emoji = "📦"; }
+  else if (["pdf"].includes(ext)) { emoji = "📕"; }
+  else if (["doc","docx","txt","md"].includes(ext)) { emoji = "📝"; }
+  return `<svg viewBox="0 0 48 48"><rect x="10" y="6" width="28" height="38" rx="3" fill="${colors[kind]}"/><text x="24" y="32" font-size="20" text-anchor="middle">${emoji}</text></svg>`;
+}
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>';
+const HOME_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>';
+
+function api(p, opt) { return fetch(p, opt); }
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 2500);
+}
+function relPath(name) { return cur ? cur + "/" + name : name; }
+function fmtDate(ts) {
+  const d = new Date(ts * 1000);
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+}
+function esc(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+async function load(reset = true) {
+  if (mode === "status") {
+    mode = "files";
+    clearInterval(statusTimer);
+    $(".search").style.display = "";
+    $("#viewBtn").style.display = "";
+    $("#fab").style.display = "";
+  }
+  if (reset) { offset = 0; entries = []; sel.clear(); updateActionbar(); }
+  $("#content").innerHTML = '<div class="loading">Memuat...</div>';
+  try {
+    const r = await api(`/api/list?path=${encodeURIComponent(cur)}&offset=${offset}&limit=200`);
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || "gagal memuat");
+    total = j.total; hasMore = j.has_more; offset += j.entries.length;
+    entries = reset ? j.entries : entries.concat(j.entries);
+    renderCrumbs(j.crumbs);
+    render();
+  } catch (e) {
+    $("#content").innerHTML = `<div class="empty">Gagal memuat: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderCrumbs(crumbs) {
+  const el = $("#crumbs");
+  let h = `<button class="crumb" data-p="">${HOME_SVG}<span>Home</span></button>`;
+  let acc = "";
+  crumbs.forEach((c, i) => {
+    acc = acc ? acc + "/" + c : c;
+    const last = i === crumbs.length - 1;
+    h += `<span class="crumb-sep">›</span><button class="crumb${last ? " current" : ""}" data-p="${esc(acc)}">${esc(c)}</button>`;
+  });
+  el.innerHTML = h;
+  el.querySelectorAll(".crumb").forEach(b => b.onclick = () => { cur = b.dataset.p; $("#search").value = ""; load(); });
+  $("#title").textContent = crumbs.length ? crumbs[crumbs.length - 1] : "DEBIAN";
+}
+
+function sortedEntries() {
+  const q = $("#search").value.trim().toLowerCase();
+  let list = entries.filter(e => !q || e.name.toLowerCase().includes(q));
+  const by = {
+    name: (a, b) => (a.type === b.type ? a.name.localeCompare(b.name, "id") : a.type === "dir" ? -1 : 1),
+    size: (a, b) => (b.size - a.size),
+    date: (a, b) => (b.mtime - a.mtime),
+  };
+  return list.sort(by[sort] || by.name);
+}
+
+function render() {
+  const list = sortedEntries();
+  const el = $("#content");
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">Folder ini kosong.</div>';
+    return;
+  }
+  if (view === "grid") {
+    el.innerHTML = '<div class="grid">' + list.map(e => `
+      <div class="cell" data-name="${esc(e.name)}" data-type="${e.type}">
+        <div class="check${sel.has(e.name) ? " on" : ""}" data-check="${esc(e.name)}">${CHECK}</div>
+        <div class="thumb">${thumbHtml(e)}</div>
+        <div class="name">${esc(e.name)}</div>
+      </div>`).join("") + "</div>" + moreBtn();
+  } else {
+    el.innerHTML = '<div class="list">' + list.map(e => `
+      <div class="row" data-name="${esc(e.name)}" data-type="${e.type}">
+        <div class="thumb">${thumbHtml(e)}</div>
+        <div class="meta">
+          <div class="name">${esc(e.name)}</div>
+          <div class="sub">${e.type === "dir" ? esc(e.items_h || "") : esc(e.size_h) + " • " + fmtDate(e.mtime)}</div>
+        </div>
+        <div class="check${sel.has(e.name) ? " on" : ""}" data-check="${esc(e.name)}">${CHECK}</div>
+      </div>`).join("") + "</div>" + moreBtn();
+  }
+  el.querySelectorAll("[data-check]").forEach(c => c.onclick = ev => {
+    ev.stopPropagation();
+    const n = c.dataset.check;
+    sel.has(n) ? sel.delete(n) : sel.add(n);
+    render(); updateActionbar();
+  });
+  el.querySelectorAll("[data-name]").forEach(row => row.onclick = () => openEntry(row.dataset.name, row.dataset.type));
+  const mb = $("#moreBtn");
+  if (mb) mb.onclick = () => load(false);
+}
+function moreBtn() {
+  return hasMore ? `<button class="loadmore" id="moreBtn">Muat lagi (${entries.length} dari ${total})</button>` : "";
+}
+function thumbHtml(e) {
+  if (e.type === "file" && /\.(jpe?g|png|gif|webp)$/i.test(e.name)) {
+    return `<img loading="lazy" src="/api/preview?path=${encodeURIComponent(relPath(e.name))}" alt="">`;
+  }
+  return fileIcon(e.name, e.type);
+}
+
+function updateActionbar() {
+  const bar = $("#actionbar");
+  if (!sel.size) { bar.classList.remove("show"); $("#fab").style.display = ""; return; }
+  bar.classList.add("show");
+  $("#fab").style.display = "none";
+  $("#selCount").textContent = sel.size + " dipilih";
+  $("#renBtn").style.display = sel.size === 1 ? "" : "none";
+}
+
+async function openEntry(name, type) {
+  if (type === "dir") { cur = relPath(name); $("#search").value = ""; load(); return; }
+  // file: preview atau unduh
+  const ext = name.split(".").pop().toLowerCase();
+  if (["jpg","jpeg","png","gif","webp"].includes(ext)) return preview(name, "img");
+  if (["mp4","mkv","mov","webm","3gp"].includes(ext)) return preview(name, "vid");
+  if (["mp3","wav","ogg","flac","m4a"].includes(ext)) return preview(name, "aud");
+  if (["txt","md","log","json","py","js","html","css","xml","csv"].includes(ext)) return preview(name, "txt");
+  downloadOne(relPath(name));
+}
+function downloadOne(p) {
+  const a = document.createElement("a");
+  a.href = "/api/download?path=" + encodeURIComponent(p);
+  a.download = "";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function preview(name, kind) {
+  pvPath = relPath(name);
+  $("#pvName").textContent = name;
+  const body = $("#pvBody");
+  const url = "/api/preview?path=" + encodeURIComponent(pvPath);
+  if (kind === "img") body.innerHTML = `<img src="${url}" alt="">`;
+  else if (kind === "vid") body.innerHTML = `<video src="${url}" controls autoplay></video>`;
+  else if (kind === "aud") body.innerHTML = `<audio src="${url}" controls autoplay></audio>`;
+  else {
+    body.innerHTML = "<pre>Memuat...</pre>";
+    try {
+      const r = await fetch(url);
+      const t = await r.text();
+      body.innerHTML = `<pre>${esc(t.slice(0, 200000))}</pre>`;
+    } catch (e) { body.innerHTML = "<pre>Gagal memuat file.</pre>"; }
+  }
+  $("#pvOverlay").classList.add("show");
+}
+
+// ===== dialog =====
+let dlgMode = "", dlgData = null;
+function showDlg(title, text, okLabel, mode, data, showInput = false) {
+  dlgMode = mode; dlgData = data;
+  $("#dlgTitle").textContent = title;
+  $("#dlgText").textContent = text;
+  $("#dlgOk").textContent = okLabel;
+  $("#dlgOk").className = mode === "delete" ? "btn-red" : "btn-blue";
+  const inp = $("#dlgInput");
+  inp.style.display = showInput ? "" : "none";
+  inp.value = data && data.prefill ? data.prefill : "";
+  $("#dlgProg").style.display = "none";
+  $("#dlgOverlay").classList.add("show");
+  if (showInput) setTimeout(() => inp.focus(), 50);
+}
+$("#dlgCancel").onclick = () => $("#dlgOverlay").classList.remove("show");
+$("#dlgOk").onclick = async () => {
+  const inputVal = $("#dlgInput").value.trim();
+  if (dlgMode === "mkdir") {
+    if (!inputVal) return toast("Nama folder tidak boleh kosong");
+    const r = await api("/api/mkdir", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: cur, name: inputVal }) });
+    const j = await r.json();
+    $("#dlgOverlay").classList.remove("show");
+    j.ok ? (toast("Folder dibuat"), load()) : toast("Gagal: " + (j.error || ""));
+  } else if (dlgMode === "rename") {
+    if (!inputVal) return toast("Nama baru tidak boleh kosong");
+    const r = await api("/api/rename", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: dlgData.path, new_name: inputVal }) });
+    const j = await r.json();
+    $("#dlgOverlay").classList.remove("show");
+    j.ok ? (toast("Nama diganti"), sel.clear(), updateActionbar(), load()) : toast("Gagal: " + (j.error || ""));
+  } else if (dlgMode === "delete") {
+    const paths = dlgData.paths;
+    const r = await api("/api/delete", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paths }) });
+    const j = await r.json();
+    $("#dlgOverlay").classList.remove("show");
+    if (j.ok) { toast(`Dihapus ${j.deleted.length} item` + (j.errors.length ? `, gagal ${j.errors.length}` : "")); sel.clear(); updateActionbar(); load(); }
+    else toast("Gagal: " + (j.error || ""));
+  }
+};
+
+// ===== upload =====
+async function uploadFiles(files) {
+  if (!files.length) return;
+  showDlg("Mengunggah...", `${files.length} file ke folder ini`, "Tutup", "upload", null);
+  $("#dlgOk").textContent = "Tutup";
+  const prog = $("#dlgProg"); prog.style.display = "block";
+  const bar = prog.firstElementChild;
+  let ok = 0, fail = 0;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    $("#dlgText").textContent = `Mengunggah ${i + 1}/${files.length}: ${f.name}`;
+    try {
+      const r = await api(`/api/upload?path=${encodeURIComponent(cur)}&name=${encodeURIComponent(f.name)}`,
+        { method: "POST", body: f });
+      const j = await r.json();
+      j.ok ? ok++ : fail++;
+    } catch (e) { fail++; }
+    bar.style.width = Math.round(((i + 1) / files.length) * 100) + "%";
+  }
+  $("#dlgText").textContent = `Selesai: ${ok} berhasil, ${fail} gagal.`;
+  load();
+}
+$("#fileInput").addEventListener("change", ev => {
+  uploadFiles([...ev.target.files]);
+  ev.target.value = "";
+});
+
+// ===== wiring =====
+$("#backBtn").onclick = () => {
+  if (mode === "status") { showFiles(); return; }
+  if (!cur) return;
+  const parts = cur.split("/");
+  parts.pop();
+  cur = parts.join("/");
+  $("#search").value = "";
+  load();
+};
+$("#viewBtn").onclick = () => {
+  view = view === "list" ? "grid" : "list";
+  localStorage.setItem("fm_view", view);
+  render();
+};
+$("#themeBtn").onclick = () => {
+  theme = theme === "dark" ? "light" : "dark";
+  localStorage.setItem("fm_theme", theme);
+  applyTheme();
+};
+$("#menuBtn").onclick = ev => { ev.stopPropagation(); $("#menuPop").classList.toggle("open"); $("#fabMenu").classList.remove("open"); };
+document.addEventListener("click", () => { $("#menuPop").classList.remove("open"); $("#fabMenu").classList.remove("open"); });
+$("#fab").onclick = ev => { ev.stopPropagation(); $("#fabMenu").classList.toggle("open"); };
+$("#mUpload").onclick = () => $("#fileInput").click();
+$("#fUpload").onclick = () => $("#fileInput").click();
+$("#mMkdir").onclick = () => showDlg("Buat folder baru", "Nama folder:", "Buat", "mkdir", null, true);
+$("#fMkdir").onclick = () => showDlg("Buat folder baru", "Nama folder:", "Buat", "mkdir", null, true);
+$("#mRefresh").onclick = () => load();
+$("#mStatus").onclick = () => showStatus();
+$("#mSortName").onclick = () => { sort = "name"; localStorage.setItem("fm_sort", sort); render(); };
+$("#mSortSize").onclick = () => { sort = "size"; localStorage.setItem("fm_sort", sort); render(); };
+$("#mSortDate").onclick = () => { sort = "date"; localStorage.setItem("fm_sort", sort); render(); };
+$("#mLogout").onclick = async () => { await api("/api/logout"); location.reload(); };
+$("#search").addEventListener("input", () => render());
+$("#cancelSel").onclick = () => { sel.clear(); render(); updateActionbar(); };
+$("#renBtn").onclick = () => {
+  const n = [...sel][0];
+  showDlg("Ganti nama", "Nama baru:", "Simpan", "rename", { path: relPath(n), prefill: n }, true);
+};
+$("#delBtn").onclick = () => {
+  const paths = [...sel].map(n => relPath(n));
+  showDlg("Hapus item?", `Hapus ${paths.length} item? Tindakan ini tidak bisa dibatalkan.`, "Hapus", "delete", { paths });
+};
+$("#dlBtn").onclick = async () => {
+  const paths = [...sel].map(n => relPath(n));
+  if (paths.length === 1) { downloadOne(paths[0]); return; }
+  toast("Menyiapkan ZIP...");
+  try {
+    const r = await api("/api/zip", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paths }) });
+    if (!r.ok) throw new Error("gagal membuat ZIP");
+    const blob = await r.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "debian-files.zip";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { toast("Gagal mengunduh: " + e.message); }
+};
+$("#pvClose").onclick = () => { $("#pvOverlay").classList.remove("show"); $("#pvBody").innerHTML = ""; };
+$("#pvDl").onclick = () => downloadOne(pvPath);
+
+load();
+</script>
+</body>
+</html>

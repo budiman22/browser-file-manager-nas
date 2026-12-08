@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk — DEBIAN File Manager</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Roboto, -apple-system, "Segoe UI", Arial, sans-serif; background: linear-gradient(160deg, #0f2027, #203a43 55%, #2c5364); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { background: rgba(255,255,255,.96); border-radius: 16px; width: 100%; max-width: 340px; padding: 28px 24px; box-shadow: 0 10px 30px rgba(0,0,0,.35); text-align: center; }
+  .avatar { width: 72px; height: 72px; border-radius: 50%; background: #1a73e8; color: #fff; font-size: 34px; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  p { font-size: 14px; color: #666; margin-bottom: 18px; }
+  input { width: 100%; height: 46px; border: 1px solid #ccc; border-radius: 10px; padding: 0 14px; font-size: 16px; outline: none; }
+  input:focus { border-color: #1a73e8; }
+  button { width: 100%; height: 46px; border: none; border-radius: 10px; background: #1a73e8; color: #fff; font-size: 16px; margin-top: 14px; cursor: pointer; }
+  .err { color: #d93025; font-size: 14px; margin-top: 12px; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="avatar">📁</div>
+  <h1>DEBIAN</h1>
+  <p>File Manager — masukkan sandi</p>
+  <form id="f">
+    <input id="pw" type="password" placeholder="Sandi" autocomplete="current-password" autofocus>
+    <button type="submit">Masuk</button>
+  </form>
+  <div class="err" id="err"></div>
+</div>
+<script>
+document.getElementById("f").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const pw = document.getElementById("pw").value;
+  const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
+  const j = await r.json();
+  if (j.ok) location.reload();
+  else document.getElementById("err").textContent = "Sandi salah, coba lagi.";
+});
+</script>
+</body>
+</html>
