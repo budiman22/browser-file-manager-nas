@@ -131,6 +131,16 @@ Lihat `examples/mount-external-disk.sh` — ubah variabel `LABEL`,
 `DEVICE`, dan `MOUNT_DIR` di atas skrip, lalu jalankan dengan sudo.
 Disk di-mount **read-only** supaya tidak bisa diubah dari web.
 
+### 7. Opsional — akses dari luar rumah (Cloudflare Tunnel + domain sendiri)
+
+Supaya file manager bisa dibuka dari mana saja lewat alamat tetap
+(misal `https://namadomain.my.id`), tanpa port forwarding dan tanpa IP
+publik — cocok untuk internet rumah CGNAT. Tunnel-nya gratis, yang
+berbayar hanya domainnya (± Rp7.793/tahun untuk `.my.id`).
+
+Tutorial lengkap langkah demi langkah dengan screenshot:
+**[docs/tutorial-cloudflare/tutorial-cloudflare-tunnel.md](docs/tutorial-cloudflare/tutorial-cloudflare-tunnel.md)**
+
 ## Cara pakai
 
 1. Buka alamat server di browser HP/laptop, masukkan password.
@@ -191,6 +201,7 @@ pasang-c-kom.sh            — installer reverse proxy Apache (sudo)
 examples/
   mount-external-disk.sh   — OPSIONAL: mount disk eksternal read-only
 screenshots/               — tangkapan layar UI (untuk README ini)
+docs/tutorial-cloudflare/ — tutorial Cloudflare Tunnel + domain sendiri (dengan screenshot)
 ```
 
 ## Catatan
