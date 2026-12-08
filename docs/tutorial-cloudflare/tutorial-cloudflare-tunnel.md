@@ -141,6 +141,35 @@ chmod +x cloudflared
 ./cloudflared --version
 ```
 
+### Verifikasi checksum (jangan dilewati)
+
+File yang diunduh adalah program yang akan jalan di servermu —
+pastikan isinya sama persis dengan yang dirilis Cloudflare, bukan
+file yang diubah di tengah jalan:
+
+```bash
+sha256sum cloudflared
+```
+
+Buka halaman rilis Cloudflare di
+[github.com/cloudflare/cloudflared/releases/latest](https://github.com/cloudflare/cloudflared/releases/latest),
+cari bagian **"SHA256 Checksums"**, lalu bandingkan angka di samping
+`cloudflared-linux-amd64` dengan hasil `sha256sum` di atas. **Kedua
+angka harus sama persis.** Kalau beda — atau kalau tidak ada entri
+`cloudflared-linux-amd64` di halaman rilis itu — **jangan jalankan
+binary-nya**: hapus (`rm cloudflared`) dan unduh ulang dari halaman
+rilis resmi yang sama.
+
+> **Batasan yang perlu diketahui:** Cloudflare **tidak** menyediakan
+> file checksum terpisah (tidak ada `cloudflared-linux-amd64.sha256`
+> yang bisa diunduh — URL itu 404); checksum hanya tercantum di badan
+> halaman rilis, dan nilainya **berubah di setiap versi**. Jadi tidak
+> ada perintah verifikasi otomatis yang sekali tulis berlaku selamanya
+> — perbandingan di atas harus dilakukan manual tiap kali mengunduh,
+> dan **jangan pernah menyalin nilai hash dari tutorial, chat, atau
+> situs lain**. Risiko bila dilewati: binary yang corrupt atau
+> disusupi tetap jalan di server tanpa ada yang tahu.
+
 ## Langkah 7 — Login dan otorisasi tunnel
 
 Jalankan login di server — perintah ini menampilkan sebuah tautan:

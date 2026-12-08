@@ -75,8 +75,18 @@ Server **menolak start** bila `FM_PASSWORD` kosong atau masih berupa
 placeholder contoh:
 
 ```bash
-FM_PASSWORD='password-kuat' python3 server.py
+FM_PASSWORD='isi-password-kuat-di-sini' python3 server.py
 ```
+
+> Ganti `isi-password-kuat-di-sini` dengan password Anda sendiri —
+> contoh di atas **bukan** password jadi, jangan dipakai apa adanya.
+> Buat password acak yang kuat dengan:
+>
+> ```bash
+> openssl rand -base64 24
+> ```
+>
+> Salin hasilnya (tanpa spasi di awal/akhir) sebagai `FM_PASSWORD`.
 
 Bila jalan, tampil:
 
@@ -106,6 +116,7 @@ masukkan password, selesai.
 Supaya bisa dibuka lewat `http://c-kom.local:8080` tanpa ketik IP:
 
 ```bash
+sudo apt install python3-venv python3-pip
 python3 -m venv ~/mdns-venv
 ~/mdns-venv/bin/pip install zeroconf
 cp mdns-c-kom.service ~/.config/systemd/user/
@@ -126,6 +137,29 @@ sudo bash ~/filemanager/pasang-c-kom.sh
 
 Skrip ini mengaktifkan modul proxy Apache, memasang `c-kom.conf`,
 dan me-reload Apache. Nama host bisa diganti di `c-kom.conf`.
+
+> **Perhatian:** skrip ini menjalankan `a2dissite 000-default` — site
+> default Apache dimatikan, jadi situs lain yang selama ini dilayani
+> Apache lewat site default tidak akan kebuka lagi setelah skrip ini
+> jalan. Kalau Anda masih butuh site default, jangan jalankan skrip
+> ini apa adanya; pasang `c-kom.conf` secara manual dan aktifkan
+> dengan `a2ensite c-kom` tanpa mematikan `000-default`.
+
+### mDNS vs Apache — dua hal berbeda, keduanya opsional
+
+- **mDNS (langkah 4)** hanya memberi **nama pendek**: `c-kom.local`
+  sebagai pengganti alamat IP. Port tetap ada — alamatnya
+  `http://c-kom.local:8080`.
+- **Apache (langkah 5)** hanya menghilangkan **port `:8080`** dari
+  alamat: `http://c-kom.local/` langsung menuju file manager.
+  Apache tidak memberi nama `c-kom.local` itu sendiri — tanpa mDNS,
+  alamat tanpa port tetap butuh nama/IP lain yang mengarah ke server
+  (misal IP LAN atau entri di `/etc/hosts`).
+
+Keduanya **independen**: boleh pakai salah satu saja, keduanya, atau
+tidak sama sekali — file manager tetap jalan di
+`http://<IP-server>:8080`. Pasang mDNS dulu kalau mau alamat
+`http://c-kom.local:8080`, tambah Apache kalau mau tanpa `:8080`.
 
 ### 6. Opsional — tampilkan disk eksternal
 
@@ -164,6 +198,14 @@ Semua lewat environment variable:
 |---|---|---|
 | `FM_PASSWORD` | *(kosong — wajib diisi)* | Password login. Server menolak start bila kosong atau masih berupa placeholder contoh. |
 | `FM_ROOT` | `~` (home directory) | Folder root yang ditampilkan. Disk luar bisa ditampilkan dengan mount di dalam folder ini. |
+
+> **Peringatan — `FM_ROOT` default mengekspos seluruh home:**
+> dengan default `~`, siapa pun yang tahu password login bisa melihat
+> dan mengelola **semua isi home directory**, termasuk folder sensitif
+> seperti `.ssh/` (kunci SSH) dan `.config/` (konfigurasi aplikasi).
+> Kalau Anda tidak butuh seluruh home, batasi ke folder khusus saja,
+> contoh: `FM_ROOT=/home/anda/FileManager` (buat foldernya dulu, lalu
+> isi/taruh file yang memang mau dibagikan di sana).
 | `FM_PORT` | `8080` | Port listen. |
 | `MDNS_NAME` | `c-kom.local` | Nama host mDNS (opsional). |
 | `MDNS_IP` | *(deteksi otomatis)* | IP LAN yang dipublish mDNS (opsional). |
@@ -210,6 +252,7 @@ docs/tutorial-cloudflare/ — tutorial Cloudflare Tunnel + domain sendiri (denga
 ## Catatan
 
 - **Gratis / open source.** Silakan dipakai, diubah, dan dibagikan.
+  Lisensi: MIT — lihat file `LICENSE`.
 - **Belum teruji di HP sungguhan untuk versi publik ini** — versi ini
   digeneralisasi dari instalasi yang sudah berjalan harian di server
   Debian (file manager + mDNS + Apache + status dashboard), dan

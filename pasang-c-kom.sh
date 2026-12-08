@@ -2,7 +2,10 @@
 # Pasang reverse proxy Apache: http://c-kom.local/ -> File Manager (port 8080)
 # Jalankan dengan: sudo bash ~/filemanager/pasang-c-kom.sh
 set -e
-FM_DIR="$HOME/filemanager"
+# Direktori tempat skrip ini berada (bukan $HOME — di bawah sudo $HOME
+# bisa jadi /root, sementara repo diclone di home user biasa).
+DIR="$(cd "$(dirname "$0")" && pwd)"
+FM_DIR="$DIR"
 echo "== 1. Aktifkan modul proxy Apache =="
 a2enmod proxy proxy_http
 echo "== 2. Pasang config c-kom =="
