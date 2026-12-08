@@ -62,7 +62,7 @@ teratas, diperbarui otomatis tiap 2 detik.*
 ### 1. Salin file ke server
 
 ```bash
-git clone https://github.com/budiman22/c-kom-filemanager.git ~/filemanager
+git clone https://github.com/budiman22/browser-file-manager-nas.git ~/filemanager
 cd ~/filemanager
 ```
 
