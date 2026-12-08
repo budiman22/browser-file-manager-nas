@@ -35,9 +35,9 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.environ.get("FM_ROOT", os.path.expanduser("~"))
 PORT = int(os.environ.get("FM_PORT", "8080"))
 PASSWORD = os.environ.get("FM_PASSWORD", "")  # WAJIB diisi lewat env; tanpa default
-# Placeholder dari contoh service file yang pernah dipublikasikan —
-# server menolak start bila password masih berupa nilai ini.
-PLACEHOLDER_PASSWORDS = {"GANTI_DENGAN_PASSWORD_ANDA"}
+# Placeholder dari contoh service file dan README yang pernah dipublikasikan —
+# server menolak start bila password masih berupa salah satu nilai ini.
+PLACEHOLDER_PASSWORDS = {"GANTI_DENGAN_PASSWORD_ANDA", "isi-password-kuat-di-sini"}
 # Flag Secure pada cookie sesi (lihat docstring: default mati karena
 # server ini HTTP biasa; nyalakan hanya bila akses selalu via HTTPS).
 COOKIE_SECURE = os.environ.get("FM_COOKIE_SECURE", "") == "1"

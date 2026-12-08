@@ -16,7 +16,16 @@ set -e
 # yang tampil di sana — bukan dari tebakan atau ingatan.
 LABEL="NAMA_LABEL_DISK"        # label filesystem disk (cek dengan: lsblk -f)
 DEVICE="/dev/sdX1"             # device disk — ISI DARI HASIL lsblk -f, JANGAN TEBAK!
-MOUNT_DIR="$HOME/DiskLuar"     # folder tempat disk di-mount (harus di dalam FM_ROOT)
+# Skrip ini dijalankan dengan sudo, jadi $HOME bisa menjadi /root.
+# Pakai home milik pengguna asli (bukan /root) supaya folder mount
+# berada di dalam FM_ROOT, bukan di /root yang tidak terlihat file manager.
+if [ -n "$SUDO_USER" ]; then
+  USER_HOME=$(getent passwd "$SUDO_USER" | cut -d: -f6)
+  [ -n "$USER_HOME" ] || USER_HOME="$HOME"
+else
+  USER_HOME="$HOME"
+fi
+MOUNT_DIR="$USER_HOME/DiskLuar"  # folder tempat disk di-mount (harus di dalam FM_ROOT)
 FSTYPE="ntfs-3g"               # ntfs-3g untuk NTFS; "auto" untuk ext4/vfat
 OWNER_UID=1000                 # uid pemilik file (cek dengan: id -u)
 OWNER_GID=1000                 # gid pemilik file (cek dengan: id -g)
